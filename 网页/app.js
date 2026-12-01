@@ -84,6 +84,8 @@
   'single-ue-tdd-layout-adjustment',
   'single-ue-tdd-scheduling-timing',
  ].map(topic=>C.docs.find(d=>d.topic===topic)).filter(Boolean);
+ const radioResultPages=['real-usrp-results','vrtsim-simulation-results']
+  .map(topic=>docs.get(C.experimentStages[topic])).filter(Boolean);
  function notify(s){$('#toast').textContent=s;$('#toast').classList.add('show');setTimeout(()=>$('#toast').classList.remove('show'),2300);}
  function header(category,title,description=''){return `<div class="library-heading"><div class="eyebrow">${category}</div><h1>${E(title)}</h1>${description?`<p>${E(description)}</p>`:''}</div>`;}
  function breadcrumbs(label){return `<nav class="breadcrumbs"><a href="#/">阅读首页</a><span>／</span><span>${E(label)}</span></nav>`;}
@@ -91,7 +93,7 @@
   const route=state.route;
   let algorithmMode=route.startsWith('/algorithm/')?route.split('/')[3]:null;
   if(state.doc&&familyForDoc(state.doc).length)algorithmMode=docs.get(state.doc).group==='knowledge'?'knowledge':'results';
-  const current=docs.get(state.doc),activeHub=current&&(current===startupDiagnosis||current===latencyDifference||current===startupSync||current===multiueDiagnosis||current===gateZeroAdmission||current===threeUeUplinkPlan||current===gateZeroPingDelay||current===staggeredPing||current===singleUeBandwidthLatency||current===singleUeBandwidthSolutions||current===singleUeRfsimSampling||current===singleUeConfiguredGrant||current===singleUeTddOpportunityPlan||singleUeTddOpportunityOptions.includes(current))?null:current?.knowledgeStep||current?.documentRole==='knowledge'?knowledgeIndex:current?.commandStep||current?.documentRole==='commands'?launchIndex:current?.experimentStage?resultsIndex:current?.documentRole==='plans'||current?.researchStep&&current.group==='guides'?experimentPlan:null;
+  const current=docs.get(state.doc),activeHub=current&&(current.independentExperiment||current===startupDiagnosis||current===latencyDifference||current===startupSync||current===multiueDiagnosis||current===gateZeroAdmission||current===threeUeUplinkPlan||current===gateZeroPingDelay||current===staggeredPing||current===singleUeBandwidthLatency||current===singleUeBandwidthSolutions||current===singleUeRfsimSampling||current===singleUeConfiguredGrant||current===singleUeTddOpportunityPlan||singleUeTddOpportunityOptions.includes(current))?null:current?.knowledgeStep||current?.documentRole==='knowledge'?knowledgeIndex:current?.commandStep||current?.documentRole==='commands'?launchIndex:current?.experimentStage?resultsIndex:current?.documentRole==='plans'||current?.researchStep&&current.group==='guides'?experimentPlan:null;
   const nav=(url,icon,label,count)=>`<a href="${url}" class="nav-link ${route===url.slice(1)||activeHub&&url===docUrl(activeHub)||algorithmMode&&url===algorithmIndexUrl(algorithmMode)?'active':''}"><span class="nav-icon">${icon}</span>${label}${count?`<span class="nav-count">${count}</span>`:''}</a>`;
   $('#sidebar').innerHTML=nav('#/','⌂','阅读首页')+nav('#/bookmarks','☆','我的书签',bookmarks.filter(id=>docs.has(id)).length)+
    (paperPlan||experimentPlan?'<div class="nav-heading">论文规划与研究路线</div>'+(paperPlan?nav(docUrl(paperPlan),'↗','时延优化与算法对照'):'')+(experimentPlan?nav(docUrl(experimentPlan),'↗','算法实验规划'):''):'')+
@@ -114,6 +116,7 @@
    (singleUeTddOpportunityPlan?nav(docUrl(singleUeTddOpportunityPlan),'↗',E(singleUeTddOpportunityPlan.title)):'')+
    singleUeTddOpportunityOptions.map(doc=>nav(docUrl(doc),'↗',E(doc.title))).join('')+
    (staggeredPing?nav(docUrl(staggeredPing),'↗',E(staggeredPing.title)):'')+
+   radioResultPages.map(doc=>nav(docUrl(doc),'↗',E(doc.title))).join('')+
    (legacyModulesVisible?nav('#/browse/algorithms','<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" style="vertical-align:-3px"><rect x="2.5" y="3.5" width="19" height="17" rx="3"/><path d="m9 9-3 3 3 3m6-6 3 3-3 3"/></svg>','算法实现与结果',algorithmFamilies.length):'')+
    '<div class="nav-heading">研究资料</div>'+nav('#/library/papers','▥','文献与材料',C.papers.length)+nav('#/library/protocols','▦','3GPP 协议',C.stats.protocolSpecs)+
    '<div class="nav-heading">过程与依据</div>'+nav('#/browse/changes','↳','修改记录 CHG',C.docs.filter(d=>d.group==='changes').length)+nav('#/browse/tests','✓','测试记录 TEST',C.docs.filter(d=>d.group==='tests').length)+nav('#/browse/all','☷','全部文档',C.docs.length)+
@@ -161,7 +164,7 @@
   const kind=d.group==='knowledge'?'knowledge':'results';
   const sequence=d.parentTopic?C.docs.filter(x=>x.parentTopic===d.parentTopic&&x.documentRole===d.documentRole).sort((a,b)=>a.stepExperiment-b.stepExperiment):d.knowledgeStep?knowledgeSteps:d.experimentStage?researchStages.map(entry=>entry.doc):family?familyDocumentIds(family,kind).map(did=>docs.get(did)):outline;
   const pos=sequence.findIndex(x=>x.id===id);const prev=sequence[pos-1];const next=sequence[pos+1];
-  const docGroupLabel=d.topic==='research-code-index'?'研究代码':d.commandStep||d.documentRole==='commands'||d.topic==='launch-index'?'启动命令':d.experimentStage||d===staggeredPing||d.topic==='research-results-index'?'研究结果与分析':['paper-plan','algorithm-experiment-plan'].includes(d.topic)||d.documentRole==='plans'||d.researchStep&&d.group==='guides'?'论文规划与研究路线':groups[d.group]||'文档';
+  const docGroupLabel=d.topic==='research-code-index'?'研究代码':d.commandStep||d.documentRole==='commands'||d.topic==='launch-index'?'启动命令':d.independentExperiment||d.experimentStage||d.topic==='research-results-index'?'研究结果与分析':['paper-plan','algorithm-experiment-plan'].includes(d.topic)||d.documentRole==='plans'||d.researchStep&&d.group==='guides'?'论文规划与研究路线':groups[d.group]||'文档';
   main.innerHTML=`<div class="doc-view">${breadcrumbs(docGroupLabel)}${algorithmContext(d)}<div class="doc-toolbar"><span class="pill">${E(docGroupLabel)}</span><span class="pill warm">约 ${d.minutes} 分钟</span><button class="soft-button" id="bookmarkDoc">${bookmarks.includes(id)?'★ 已收藏':'☆ 加入书签'}</button><a class="soft-button" href="${encodeURI(d.snapshot)}" download>Markdown原稿</a><span class="source-label" title="${E(d.source)}">${E(d.source)}</span></div><article class="article">${c.html}</article>${pos>=0?`<nav class="doc-pagination">${prev?`<a href="${docUrl(prev)}"><small>← 上一篇</small>${E(prev.title)}</a>`:'<span></span>'}${next?`<a href="${docUrl(next)}"><small>下一篇 →</small>${E(next.title)}</a>`:family?`<a href="${algorithmUrl(family,kind)}"><small>返回算法目录 →</small>${E(family.name)} · ${kind==='knowledge'?'算法知识点':'实现与结果'}</a>`:`<a href="#/browse/research"><small>继续探索 →</small>研究报告与实验结果</a>`}</nav>`:''}</div>`;
   if(d.source.endsWith('算法知识点说明/00_通信与时延基础知识.md')){
    const h=Array.from(main.querySelectorAll('h2')).find(x=>x.textContent.startsWith('5.'));

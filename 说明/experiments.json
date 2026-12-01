@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-23",
+  "updated": "2026-12-01",
   "documents": [
     {
       "id": "e4c1f2a8800000001",
@@ -272,6 +272,18 @@
       "parentTopic": "step-2",
       "stepExperiment": 4,
       "status": "partial"
+    },
+    {
+      "source": "说明/研究结果与分析/真实USRP.md",
+      "topic": "real-usrp-results",
+      "independentExperiment": "real-usrp-results",
+      "status": "completed-with-scope"
+    },
+    {
+      "source": "说明/研究结果与分析/VRTSIM仿真.md",
+      "topic": "vrtsim-simulation-results",
+      "independentExperiment": "vrtsim-simulation-results",
+      "status": "completed-with-scope"
     }
   ],
   "redirects": {

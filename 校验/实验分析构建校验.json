@@ -2028,9 +2028,103 @@
       "words": 2936,
       "minutes": 5,
       "search": "  4. 门限 1 的 UDP 多 UE结果与分析\n\n 规划 (../../文献导读/第二步/4_门限1的UDP多UE.md) ·  知识点 (../../算法知识点说明/十二步知识点/第二步/4_门限1的UDP多UE.md) ·  启动命令 (../../启动命令/第二步/4_门限1的UDP多UE.md) ·  返回第二步结果与分析 (../第二步结果与分析.md)\n\n   共同条件与计数\n\n现在代码、门限1、默认UE关键线程CPU4、单宿主RFsim、原核心、120 kHz/66 PRB/0.625 ms TDD、MCS上限9、PF/HOL关闭/sync1。每UE56 B UDP、16 B事务字段＋40 B填充，实际NAS按身份5QI9/QFI9。TUN/N3逐包关联且各捕获内核丢弃为0。源配置、业务和正式计划在发包前冻结。\n\n15次正式业务均通过：N=3六次、N=2六次、N=1三次，共72,600完整/66,000统计事务。每轮每UE2200、前200预热；独立端点CSV重算一致。N=1两种负载口径相同，只计一组。600请求先导及CPU诊断不混入正式结果。\n\n   1、2、3 UE 的正式结果\n\n UE数 负载口径 每UE目标包/秒 完整/统计 平均UL/ms 平均回复/ms 平均DL/ms 平均RTT/ms 各UE各轮P99范围/ms \n --- --- ---: ---: ---: ---: ---: ---: --- \n 1 每UE固定 50.000 6600/6000 1.536 0.015 0.356 1.906 3.363–3.519 \n 2 每UE固定 50.000 13200/12000 4.092 0.015 0.593 4.700 8.193–8.576 \n 2 总量固定 25.000 13200/12000 4.126 0.016 0.593 4.735 8.197–8.655 \n 3 每UE固定 50.000 19800/18000 5.502 0.017 0.859 6.378 12.018–12.376 \n 3 总量固定 16.667 19800/18000 6.077 0.017 0.868 6.962 12.020–12.633 \n\nP99范围是各UE各轮描述分位的最小—最大，不是置信区间，也没有把UL/DL的P99相加。平均分段可按同一事务求和；此处UL/DL为UE/UPF应用边界，包含主机与协议处理，不是纯空口分层。\n\n   每个 UE 分开看\n\n UE数 负载口径 UE 三轮完整/统计 平均RTT/ms 三轮P99范围/ms 三轮最大/ms \n --- --- --- ---: ---: --- ---: \n 1 每UE固定 1 6600/6000 1.906 3.363–3.519 6.086 \n 2 每UE固定 1 6600/6000 4.704 8.193–8.553 11.565 \n 2 每UE固定 2 6600/6000 4.695 8.217–8.576 11.570 \n 2 总量固定 1 6600/6000 4.733 8.219–8.655 11.192 \n 2 总量固定 2 6600/6000 4.737 8.197–8.609 11.249 \n 3 每UE固定 1 6600/6000 6.327 12.045–12.182 15.562 \n 3 每UE固定 2 6600/6000 6.330 12.018–12.073 15.587 \n 3 每UE固定 3 6600/6000 6.477 12.118–12.376 16.482 \n 3 总量固定 1 6600/6000 6.865 12.020–12.369 16.249 \n 3 总量固定 2 6600/6000 6.870 12.049–12.381 16.254 \n 3 总量固定 3 6600/6000 7.152 12.400–12.633 16.762 \n\n   100 MHz 独立短测\n\n UE 数 每台发出／收到 平均 RTT／ms P99／ms \n ---: --- --- --- \n 1 200/200 1.937 3.394 \n 2 200/200 4.706 / 4.734 7.476 / 7.521 \n 3 200/200 6.477 / 6.494 / 6.848 11.361 / 11.387 / 12.405 \n\n每台前 20 次预热，后 180 次统计。\n\n 第二步短测总表和测量条件 (../第二步结果与分析.md)\n\n   目前能得到什么结论\n\n本轮轻负载下，UE数增加时，平均RTT、UL与DL应用区间均增加；主要数值增量出现在上行应用区间。还没有逐包的SR/授权/重传/队列事件，不能把这个区间全部命名为“等授权”或直接归因于CPU。\n\n总目标50包/秒时，三UE平均RTT仍较高；业务总量降低没有消除本工作点的多UE等待。固定总量三UE比每UE固定的均值略高，不能据此说增加负载降低时延：两组起始相位、实际服务与主机推进尚未逐事件对齐，缺少足够相位覆盖。\n\n这些应用目标速率很低：每UE固定50包/秒时，每UE数据区0.0224 Mbps，三UE合计0.0672 Mbps；不代表空口饱和或容量上限。本轮不宣称已经完成高负载竞争、精细分层、尾时延根因或算法优化。\n\n   失败与前置诊断没有被删掉\n\n门限0三UE的接入失败、CPU共核/分核及门限1短测见 独立问题分析 (../多UE接入异常_CPU与空闲探测对照分析.md)。完成这些UDP后，曾出现同一保留单UE链路的ping2200/0及后续UDP200/0；两次失败单独保留，不能用本表补值，也不回头改动本表已逐包核验的成功运行。\n\n完整时刻、原CSV/pcap与配置身份只在本地证据根；安全数据见 本轮UDP汇总 (../数据/第二步_门限1_56B_UDP多UE_20261118.json)。门限1单UE三轮RTT均值1.906 ms可作为本项匹配基线；门限0的0.870 ms是另一设置与网络环境的既有参照，不能直接相减称为纯门限效应。\n\n   后续还要补什么\n\n同包长的门限 1 双／三 UE ping 与门限 0 双 UE ping／UDP 正式重复现已补齐，见 第二步总表 (../第二步结果与分析.md)。本项原 15 次 UDP 正式数据沿用，未重测。按用户要求，本批网页更新后暂停；门限 0 三 UE 接入、负载扫描和逐事件候选／CCE／SR／授权／服务间隔分析留待后续，没有新增排序或预测算法。\n\n   来源\n\nTS38.211 V19.5.0 §4.3.2/7.3.2.2，TS38.213 V19.5.0 §9.2.4/11.1，TS38.321 V19.4.0 §5.4.1/4/5，TS38.331 V19.4.0 §6.3.2；38.300 V19.4.0 §10.2/10.3；23.501 V20.3.0 §5.7.3.3/4（PDB不是本项目应用RTT期限）。N3为29.281 V19.2.0 §5.2.2.7、38.415 V19.1.0 §5.5.2。P01 IFIPNetworking2025 III–IV/PDF2–4，QUEST本地TNSM2026 V–VI/PDF6–10，教材13.1.1.2/PDF530–532。值为工程选择，使用已核本地版本，不宣称官网最高。\n"
+    },
+    {
+      "id": "e0852d4e692a673bf",
+      "title": "真实USRP",
+      "source": "说明/研究结果与分析/真实USRP.md",
+      "aliases": [
+        "说明/研究结果与分析/真实USRP.md"
+      ],
+      "group": "research",
+      "topic": "real-usrp-results",
+      "prerequisite": false,
+      "experimentStage": "real-usrp-results",
+      "independentExperiment": "real-usrp-results",
+      "status": "completed-with-scope",
+      "sha256": "183e5d4b810ad6d9eb65985e16042725eb4a5949bbc8cb4168ddcbda61873dec",
+      "snapshot": "说明/研究结果与分析/真实USRP.md",
+      "redacted": false,
+      "toc": [
+        {
+          "id": "真实usrp",
+          "title": "真实USRP",
+          "level": 1
+        },
+        {
+          "id": "从原始源码恢复双机链路",
+          "title": "从原始源码恢复双机链路",
+          "level": 2
+        },
+        {
+          "id": "单-ue-实测",
+          "title": "单 UE 实测",
+          "level": 2
+        }
+      ],
+      "words": 2880,
+      "minutes": 4,
+      "search": "  真实USRP\n\n我在 A 机运行基站、B 机运行一个 UE，用 DPDKRF 驱动接入实际射频设备。n261、100 MHz、120 kHz、66 PRB、DDDSU，B 机中频为 3.1 GHz、发送增益为 2、接收增益为 28。以下是实际射频链路上的 56 B ping 往返时间，三次结果都来自  oaitun_ue1 。\n\n   从原始源码恢复双机链路\n\n oi-wireless-ran  的 实物基线 (https://github.com/ming0526288/oi-wireless-ran/commit/76a089a934)通过  executables/nr-uesoftmodem.c  的  set_options()  打印实际中频，便于核对设备参数。 原始目录的命令提交 (https://github.com/ming0526288/oi-wireless-ran/commit/545dd1fc5d)主要新增  命令.md 。其父提交已存在外部 MCS 控制和 RFsim 试验代码，实物恢复以更早的已通空口版本为参照。\n\n  源码演进   文件与代码改动   现象与依据  \n --- --- --- \n   恢复原版射频路径 (https://github.com/ming0526288/oi-wireless-ran/commit/af45190857)    radio/DPDKRF/dpdkrf_oai.c  恢复  test_dpdkrf_read()/test_dpdkrf_write()  的原接口调用。还原  nr-ue.c  的  RU_write() 、 common_lib.c  中的发送队列与清零、 config_ue.c  的 RRC 配置处理、 build_ssb_to_ro_map() 、 rrc_timers_and_constants.c  的 RRC 计时，以及 gNB 的接收和调度路径。   回到已有原版空口证据的路径，排除诊断版本的多处实现差异。TS 38.211 V19.5.0 §6.3.3.2 和 TS 38.213 V19.5.0 §8.1–8.2 用于辨认 PRACH 与响应。驱动和内存操作属于工程实现。  \n   同一构建接入 VRTSIM (https://github.com/ming0526288/oi-wireless-ran/commit/80ef917c7c)    radio/CMakeLists.txt  加入  OAI_VRTSIM ，增加  radio/vrtsim/  和  common/utils/shm_iq_channel/ 。构建同时启用 VRTSIM 和 DPDKRF，真机两端由日志确认加载 DPDKRF。   验证同一源码的设备选择能继续连接实际射频设备。构建与动态库选择属于工程实现。  \n   门限 0 与空闲探测后置 (https://github.com/ming0526288/oi-wireless-ran/commit/56d0dab3e5)    gNB_scheduler_ulsch.c  的  pf_ul()  先处理重传、SR 和已知积压，再用剩余 CCE、连续 PRB 和调度名额安排纯空闲探测。独立 DPDK 配置设门限 0、上下行 MCS 上限 9。   把多 UE 中会抢占授权名额的空闲探测推迟。TS 38.321 V19.4.0 §5.4.1、§5.4.4–5.4.5 定义授权、SR 和 BSR，后置顺序由本实现选择。  \n   缩小 PRACH 清零范围 (https://github.com/ming0526288/oi-wireless-ran/commit/b5931dd779)    nr_prach.c  的  generate_nr_prach()  只清零 IDFT 输入及 CP、前导重复实际占用的区间。   缩短前导生成准备阶段。复用 220 组波形与能量逐项比对，序列和资源映射依据 TS 38.211 V19.5.0 §6.3.3.2。  \n   校验上行目标槽 (https://github.com/ming0526288/oi-wireless-ran/commit/ecc2241014)    nr_ue_scheduler.c  的  nr_ue_pusch_scheduler()  先用  is_nr_UL_slot()  检查计算出的目标槽，再提交 PUSCH。无效目标返回错误并记录来源帧槽、目标帧槽和 K2，队列的内部断言仍保留。   处理 TEST-714 首轮的槽 5 退出。TS 38.213 V19.5.0 §11.1 给出 TDD 方向规则，TS 38.214 V19.5.0 §6.1.2.1 给出时域授权字段和 K2。  \n\n   单 UE 实测\n\n  轮次   发出／收到   最小／中位／平均／最大 RTT（ms）   运行记录  \n --- ---: ---: --- \n   TEST-712 实物基线复测 (https://github.com/ming0526288/oiwireless-latency-analysis/blob/latency-standards-audit/research/latency-analysis/records/tests/TEST-712_base原版射频路径复测.md)   200/200   1.261／1.830／2.648／47.869   首轮已收到 167 个回复，B 机随后卡在 ext4 日志事务，UE 后来触发槽断言。重启两端后完成 200 个包。写盘等待与失步的因果关系待查。  \n   TEST-713 双编译后的 DPDKRF (https://github.com/ming0526288/oiwireless-latency-analysis/blob/latency-standards-audit/research/latency-analysis/records/tests/TEST-713_base接入VRTSIM后的单UE实物验证.md)   200/200   1.316／1.840／1.791／4.357   跑完后 UE 报  UL config_request called at wrong slot 75 ，退出后 TUN 消失。  \n   TEST-714 门限 0 后置与槽校验 (https://github.com/ming0526288/oiwireless-latency-analysis/blob/latency-standards-audit/research/latency-analysis/records/tests/TEST-714_base门限0后置真实单UE.md)   200/200   1.314／1.840／2.701／93.767   迁入调度和 PRACH 优化后，首轮收到 90 个回复时出现槽 5 断言，停止时 ping 计发 161 个。加校验后只重启 UE 的一轮停在 Msg4。重启两端后的最终轮通过，结束 23 s 后 TUN 仍在，3 个超过 10 ms 的回复保留在统计中。  \n\n本页验证范围是实物单 UE 短测。两次上行槽断言的触发链、只重启 UE 的重连问题、长时间稳定性以及真实双 UE、三 UE 均需单独验证。相同工程参数下的虚拟链路见  VRTSIM仿真 (VRTSIM仿真.md)。\n"
+    },
+    {
+      "id": "e70dff577907f3b11",
+      "title": "VRTSIM仿真",
+      "source": "说明/研究结果与分析/VRTSIM仿真.md",
+      "aliases": [
+        "说明/研究结果与分析/VRTSIM仿真.md"
+      ],
+      "group": "research",
+      "topic": "vrtsim-simulation-results",
+      "prerequisite": false,
+      "experimentStage": "vrtsim-simulation-results",
+      "independentExperiment": "vrtsim-simulation-results",
+      "status": "completed-with-scope",
+      "sha256": "ca77ce8fffa2165439829a5b6c14e31df70bae7358eb53a87728fd0ead7bcc49",
+      "snapshot": "说明/研究结果与分析/VRTSIM仿真.md",
+      "redacted": false,
+      "toc": [
+        {
+          "id": "vrtsim仿真",
+          "title": "VRTSIM仿真",
+          "level": 1
+        },
+        {
+          "id": "演变过程",
+          "title": "演变过程",
+          "level": 2
+        },
+        {
+          "id": "先期门限-0-试验与-vrtsim-独立链路",
+          "title": "先期门限 0 试验与 VRTSIM 独立链路",
+          "level": 3
+        },
+        {
+          "id": "迁入当前-base",
+          "title": "迁入当前 base",
+          "level": 3
+        },
+        {
+          "id": "测试结果",
+          "title": "测试结果",
+          "level": 2
+        },
+        {
+          "id": "迁移后连通短测",
+          "title": "迁移后连通短测",
+          "level": 3
+        },
+        {
+          "id": "迁移后三-ue-的-40-包授权时序",
+          "title": "迁移后三 UE 的 40 包授权时序",
+          "level": 3
+        }
+      ],
+      "words": 7697,
+      "minutes": 12,
+      "search": "  VRTSIM仿真\n\n   演变过程\n\n我从  oi-wireless-ran  的 实物基线 (https://github.com/ming0526288/oi-wireless-ran/commit/76a089a934)和 原始目录源码版本 (https://github.com/ming0526288/oi-wireless-ran/commit/545dd1fc5d)出发。实物链路由 DPDKRF 连接射频设备。VRTSIM 用主机时钟和共享内存交换 I/Q 采样，倍率 1.0 以实际时间推进。独立参考分支  oi-wireless-ran-vrtsim-base  汇合了门限 0 试验和 VRTSIM 设备移植两条支线，随后把整合后的功能选择性迁入  oi-wireless-ran-base 。\n\n    先期门限 0 试验与 VRTSIM 独立链路\n\n  Git 步骤   改动文件与函数   现象、用途及依据  \n --- --- --- \n   先期外部控制与 RFsim 扩展 (https://github.com/ming0526288/oi-wireless-ran/commit/383aa52a31)    nr-softmodem.c  启动  external_ul_mcs_control.c/.h ， gNB_scheduler_ulsch.c  将外部值纳入上行 MCS 上限。同时修改  radio/rfsimulator/simulator.c  及 DPDK 配置。   为调度和低时延试验提供可调条件。外部控制和 RFsim 扩展属于工程实现，MCS 对应 TS 38.214 V19.5.0 §6.1.4。  \n   串行化 UE 配置 (https://github.com/ming0526288/oi-wireless-ran/commit/b46b09c03d)    config_ue.c  的  configure_ss_coreset()  先构造完整 CORESET 与 SearchSpace 再发布。SIB1 与 CellGroup 更新复用  mac_IF_mutex ，在  NR_IF_Module.h  声明。   防止调度线程读到只初始化一半的配置。TS 38.331 V19.4.0 §6.3.2 的 PDCCH-Config、SearchSpace 和 ControlResourceSet 定义字段，互斥属于进程实现。  \n   修正 FR2 SSB 索引 (https://github.com/ming0526288/oi-wireless-ran/commit/f70913920e)    nr_ue_procedures.c  的  nr_ue_decode_mib()  保留 DM-RS 低 3 位，再与 PBCH 高 3 位按位组合。   避免重复解码 MIB 时累加已写入的高位。依据 TS 38.213 V19.5.0 §4.1、TS 38.212 V19.4.0 §7.1.1。  \n   修正 UL MAC 子头 (https://github.com/ming0526288/oi-wireless-ran/commit/48451e0161)    nr_mac_sdu.h  按长度取 2 或 3 字节子头并核算剩余容量， nr_ue_scheduler.c  的  fill_mac_sdu() 、 nr_ue_get_sdu()  接入该处理。   准确处理 255/256 字节边界，防止组包长度和实际子头不一致。依据 TS 38.321 V19.4.0 §6.1.2、§6.2.1。  \n   按配置设置 N3 QFI (https://github.com/ming0526288/oi-wireless-ran/commit/b28aec139f)    cucp_cuup_handler.c  的  e1_bearer_context_setup()  用该 DRB 的单一 QoS flow QFI 创建 N3 隧道。   原路径上行以 0 作标记。参考版改用实际分配的 QFI，并检查单流限制。依据 TS 38.415 V19.1.0 §5.4.2.1、§5.5.2.2 和 §5.5.3.3。  \n   统一上行探测资格 (https://github.com/ming0526288/oi-wireless-ran/commit/a3be3ed8aa) 与  统一 MCS 上限 (https://github.com/ming0526288/oi-wireless-ran/commit/2454ac6fea)    gNB_scheduler_ulsch.c  的  pf_ul()  取消首 UE 必定有调度资格的特例，随后去掉首 UE 的固定 MCS 9 特例。   让各 UE 按同一门限和上限比较，减少列表顺序的附加变量。TS 38.321 V19.4.0 §5.4.1、§5.4.4–5.4.5 和 TS 38.214 V19.5.0 §6.1.4 解释授权、SR、BSR 和 MCS。  \n   RFsim 启动同步 (https://github.com/ming0526288/oi-wireless-ran/commit/673e2767f5)    radio/rfsimulator/simulator.c  以  pending_sync  隔离待同步连接， synchronize_pending_clients()  等发送突发末再激活。   处理 TCP 仿真启动时的采样互等。突发边界和超时属于 RFsim 工程实现。  \n   修复重传 RB 记账 (https://github.com/ming0526288/oi-wireless-ran/commit/8eab4c7d7c)    gNB_scheduler_ulsch.c  的  allocate_ul_retransmission()  修改   n_rb_sched  的值。   使后续分配使用扣除重传后的余额，修复原来的指针运算。频域资源分配参考 TS 38.214 V19.5.0 §6.1.2.2，预算是实现内部变量。  \n   固化 100 MHz 配置 (https://github.com/ming0526288/oi-wireless-ran/commit/f101a4841f)、 补启动命令 (https://github.com/ming0526288/oi-wireless-ran/commit/e38538b86b) 和  记录原顺序 ping 基线 (https://github.com/ming0526288/oi-wireless-ran/commit/cd33aedfdf)   新增  100MHz.gate0.dpdk.conf 、分终端命令说明和对应测试记录。配置设门限 0、UL/DL MCS 上限 9。   使后续调度比较使用同一组配置。TDD 和 RACH 字段见 TS 38.331 V19.4.0 §6.3.2，门限和数值属于实验选择。  \n   让空闲探测后置 (https://github.com/ming0526288/oi-wireless-ran/commit/3de9ad6130) 与  整理命令目录 (https://github.com/ming0526288/oi-wireless-ran/commit/4973fcedf7)   在  pf_ul() 、 allocate_minimum_ul_grant()  和  find_residual_probe_rbs()  增加后置与剩余连续 PRB 搜索，随后修订命令文档以使用相同仓库。   把纯空闲探测交给剩余时频资源、控制信道候选和名额。依据 TS 38.321 V19.4.0 §5.4.1、§5.4.4–5.4.5、TS 38.214 V19.5.0 §6.1.2，优先次序和命令目录属于工程实现。  \n   独立接入 VRTSIM (https://github.com/ming0526288/oi-wireless-ran/commit/74f1ac38e7)   从原始目录版本分支，新增  radio/vrtsim/  的  device_init() 、 vrtsim_connect() 、收发和墙钟推进，配套  shm_td_iq_channel  与 CMake 开关。   在独立共享内存路径上支持多路 UE I/Q，同时从描述文件区分 UE 流。共享内存、描述文件与倍率属于仿真实现。  \n   合并门限 0 和设备支线 (https://github.com/ming0526288/oi-wireless-ran/commit/f6221b20ac)   以 VRTSIM 设备提交与命令整理提交为两个父节点，合入 UE、gNB、N3 等门限 0 分支改动，新增  100MHz.gate0.vrtsim.conf 。   让同一组调度条件运行在 VRTSIM。按 TS 38.331 V19.4.0 §6.3.2 表达配置，虚拟设备不接实际中频。  \n   修复 I/Q 环和发送生命周期 (https://github.com/ming0526288/oi-wireless-ran/commit/66ee364d7e)    shm_td_iq_channel.c  的创建、连接及收发函数按流管理鲁棒互斥和页状态，回卷后拒绝读出旧采样。  vrtsim.c  共享一条下行，分别管理多条上行。  nr-ue.c  和  common_lib.c  将清零移至队列消费后，并处理重同步。   解决旧样本回卷重现和待发送指针先被清零的问题。环缓冲、锁、零填充和生命周期属于工程实现。  \n   缩小 PRACH 清零范围 (https://github.com/ming0526288/oi-wireless-ran/commit/9a5da56bca)    nr_prach.c  的  generate_nr_prach()  按 IDFT 输入和含 CP 的前导实际范围清零。   减少多 UE 启动时的 RU 时间压力，220 组波形与能量一致。PRACH 映射见 TS 38.211 V19.5.0 §6.3.3.2。参考分支双 UE、三 UE 的 1.0 证据见 TEST-707、TEST-710 与 TEST-711。  \n\n    迁入当前 base\n\n  Git 步骤   改动文件与函数   现象、用途及依据  \n --- --- --- \n   恢复实物基线 (https://github.com/ming0526288/oi-wireless-ran/commit/af45190857)   恢复 DPDKRF 读写、UE 的  RU_write()  和公共乱序队列，以及 RRC／PRACH 配置、gNB 接收调度的原版路径。   为选择性迁移建立已通真机的参照。PRACH 与响应依据 TS 38.211 V19.5.0 §6.3.3.2、TS 38.213 V19.5.0 §8.1–8.2，详见  真实USRP (真实USRP.md)。  \n   迁入重传 RB 计数 (https://github.com/ming0526288/oi-wireless-ran/commit/8e970f2cec)    allocate_ul_retransmission()  扣减实际 RB 余额。   重传后资源预算正确，依据同参考支线的 RB 修复。  \n   接入 VRTSIM 和共享内存 (https://github.com/ming0526288/oi-wireless-ran/commit/80ef917c7c)    radio/CMakeLists.txt 、 radio/vrtsim/  与  common/utils/shm_iq_channel/  接入参考版已修复的共享 I/Q 模块，另加 VRTSIM 基础配置。   同一源码可分别构建和加载 VRTSIM 与 DPDKRF。设备选择和共享环属于工程实现。  \n   迁入空闲探测后置 (https://github.com/ming0526288/oi-wireless-ran/commit/56d0dab3e5)    gNB_scheduler_ulsch.c  的  pf_ul()  与最小授权、剩余 PRB 辅助函数迁入。  legacy  保留原优先次序， residual  下各 UE 使用配置的 MCS 上限。   对齐参考试验的授权顺序，同时保持实物默认启动选择。依据 TS 38.321 V19.4.0 §5.4、TS 38.214 V19.5.0 §6.1.2 和 §6.1.4。  \n   迁入 PRACH 清零优化 (https://github.com/ming0526288/oi-wireless-ran/commit/b5931dd779)   迁入同一  nr_prach.c  波形实现与局部清零。   减少发送前导的准备时间，复用参考版等波形核验。依据同参考支线的 PRACH 优化。  \n   校验 PUSCH 目标槽 (https://github.com/ming0526288/oi-wireless-ran/commit/ecc2241014)    nr_ue_scheduler.c  的  nr_ue_pusch_scheduler()  在提交前检查 TDD 槽方向，错误目标返回失败并记录帧槽与 K2。   处理真机出现的目标槽断言。TS 38.213 V19.5.0 §11.1、TS 38.214 V19.5.0 §6.1.2.1。  \n   限定队列修复在 VRTSIM 客户端启用 (https://github.com/ming0526288/oi-wireless-ran/commit/cc5a9b1091)    vrtsim.c  的  device_init()  设置清零责任。  RU_write() 、 writer_write_slot() 、 openair0_write_reorder_clear_context()  共用队列，VRTSIM 客户端消费后清零并重建时间基准。   解决仿真中排队样本被提前清零，其他设备沿用既有清零路径。发送缓冲与重同步属于工程实现。  \n   收录验收用仿真配置 (https://github.com/ming0526288/oi-wireless-ran/commit/9cb691eb4d)   将实际核验过的  100MHz.gate0.vrtsim.conf  按字节复制到 base。   同一仓库中可复现 100 MHz、120 kHz、DDDSU、66 PRB、门限 0、MCS 上限 9。依据 TS 38.331 V19.4.0 §6.3.2，配置取值和后置开关是实验设置。  \n\n   测试结果\n\n    迁移后连通短测\n\n TEST-715 (https://github.com/ming0526288/oiwireless-latency-analysis/blob/latency-standards-audit/research/latency-analysis/records/tests/TEST-715_base_VRTSIM实时1至3UE.md) 使用 VRTSIM 1.0、门限 0、空闲探测后置，按 UE 1 → UE 3 → UE 2 依次加入，各阶段通过独立 TUN 路由发送 56 B ping。双 UE 和三 UE 在各自阶段并行发包。\n\n  场景   发出／收到   平均 RTT（ms）  \n --- --- ---: \n  单 UE   UE 1 20/20   1.551  \n  双 UE   UE 1、UE 3 各 20/20   1.597／1.600  \n  三 UE   UE 1、UE 2、UE 3 各 20/20   1.599／5.904／1.614  \n\n    迁移后三 UE 的 40 包授权时序\n\n TEST-716 (https://github.com/ming0526288/oiwireless-latency-analysis/blob/latency-standards-audit/research/latency-analysis/records/tests/TEST-716_base_VRTSIM实时三UE授权时序.md) 在  当前 base 构建 (https://github.com/ming0526288/oi-wireless-ran/commit/9cb691eb4d)上按相同无线配置和接入顺序补测。三台各并行发 40 个 56 B ping，间隔 50 ms，各 40/40。探针和四路抓包零丢弃，120 个请求均通过内部事件及 TUN/N3 配对，保留全部样本。\n\n  终端   平均 RTT（ms）   入队后等 UE 接受授权（ms）   授权后到基站收包（ms）  \n --- ---: ---: ---: \n  UE 1   1.656   0.082704   0.629184  \n  UE 2   6.057   4.501392   0.656973  \n  UE 3   1.551   0.028436   0.656380  \n\nUE 1、UE 2、UE 3 的最小／最大 RTT（ms）分别为 1.446／2.204、3.844／8.050、1.390／1.751。入队至 gNB 准备授权均值依次为 0.007542、4.124356、0.000000 ms。授权已在入队前准备或接受时，等待记为 0。授权后段从入队与 UE 接受授权的较晚时刻算至成功 CRC。全部样本对应周期内槽 0 发授权、槽 4 发数据。两个分段只覆盖上行内部时序，RTT 还包括其他处理和下行回复。\n\nUE 2 的 40 个请求分别等过 3、4、6、7、8、9 个更早的授权轮次，对应 7、6、10、6、2、9 个请求。合计   244 轮  ，每轮 UE 1 与 UE 3 各得到一份授权，UE 2 未获授权。首请求入队至最后成功 CRC 共有   3,177 个记录到授权的帧槽  和   6,354 条准备授权事件  。244 轮是这段窗口中 UE 2 的等待区间，逐轮归属保存在 TEST-716 的本地核验产物。分段数据将 UE 2 的额外时延定位在授权前。现有记录未同步采集基站对 UE 2 的 SR 和积压状态，尚不足以确认其在这些轮次已经满足调度条件。\n\n迁移前  TEST-711 (https://github.com/ming0526288/oiwireless-latency-analysis/blob/latency-standards-audit/research/latency-analysis/records/tests/TEST-711_VRTSIM实时三UE上行授权逐包定位.md) 的 238 轮来自参考分支，UE 2 入队等授权均值为 4.395851 ms。两轮均显示主要差异在授权前。迁移前 N3 双向 QFI 为 9，本轮抓包确认上行 QFI 0、下行 QFI 9。上行变化与当前 base 的  e1_bearer_context_setup()  保留原标记一致。分析显式传入上行 QFI 0 后完成其余配对检查。两次测量各自保留，QFI 差异也纳入跨版本解释边界。\n\n时隙与 PUSCH 授权依据分别见 TS 38.211 V19.5.0 §4.3.2、TS 38.214 V19.5.0 §6.1.2。SR 与 BSR 的区别见《5G 移动通信系统设计与标准详解》§13.1.1.4–5（本地 PDF 537–539 页），业务 RTT 边界参照《Dissecting 5G New Radio Latency》§III–IV（本地 PDF 2–4 页）。本轮结论适用于指定 VRTSIM 短测，实物短测见  真实USRP (真实USRP.md)。\n"
     }
   ],
-  "formulas": 89,
+  "formulas": 93,
   "mathErrors": [],
   "imageCount": 16,
   "warnings": [],

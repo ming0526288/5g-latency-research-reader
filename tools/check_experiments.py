@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Check portable experiment evidence, chronology, links and graph provenance."""
+import argparse
 import hashlib
 import html as H
 import json
@@ -21,6 +22,42 @@ def sha(path):
 
 def payload(did):
     return json.loads((ROOT / '网页/data' / (did + '.js')).read_text().split('=', 1)[1].rstrip(';'))
+
+
+def check_radio_results():
+    """Verify the archived radio results and their standalone publication."""
+    catalog_text = (ROOT / '网页/catalog.js').read_text()
+    catalog = json.loads(catalog_text.split('window.READER_CATALOG=', 1)[1].rstrip(';'))
+    docs = {d['id']: d for d in catalog['docs']}
+    manifest = {d['topic']: d for d in read(ROOT / '说明/experiments.json')['documents']}
+    hub = next(d for d in catalog['docs'] if d.get('topic') == 'research-results-index')
+    hub_html = payload(hub['id'])['html']
+    expected = {
+        'real-usrp-results': ('真实USRP', ['TEST-712', 'TEST-713', 'TEST-714', '93.767']),
+        'vrtsim-simulation-results': ('VRTSIM仿真', ['演变过程', '测试结果', 'TEST-715', 'TEST-716', '4.501392', '244', '3,177']),
+    }
+    hub_links = []
+    page_links = {}
+    for topic, (title, terms) in expected.items():
+        entry = manifest[topic]
+        doc = docs[catalog['experimentStages'][topic]]
+        assert entry['independentExperiment'] == doc['independentExperiment'] == topic
+        assert not any(key in doc for key in ('researchStep', 'stepExperiment', 'parentTopic'))
+        assert doc['title'] == title and doc['snapshot'] == entry['source']
+        assert doc['sha256'] == sha(ROOT / entry['source'])
+        route = '#/doc/' + doc['id']
+        html = payload(doc['id'])['html']
+        for term in terms:
+            assert term in html and term in doc['search'], (title, term)
+        assert '#/local' not in html, title
+        assert hub_html.count(route) == 1, title
+        hub_links.append(hub_html.index(route))
+        page_links[route] = html
+    assert hub_links == sorted(hub_links)
+    for route, html in page_links.items():
+        assert any(peer in html for peer in page_links if peer != route)
+    print(json.dumps({'status': 'PASS', 'independentResults': list(expected),
+                      'hubOrder': True, 'searchableBody': True}, ensure_ascii=False))
 
 
 def main():
@@ -324,4 +361,11 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--radio-results', action='store_true',
+                        help='Check the USRP and VRTSIM pages independently of historical benchmarks')
+    args = parser.parse_args()
+    if args.radio_results:
+        check_radio_results()
+    else:
+        main()
