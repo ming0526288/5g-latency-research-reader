@@ -117,7 +117,7 @@
       "commandStep": "step-5",
       "planTopic": "step-5-plan",
       "resultTopic": "step-5",
-      "commandStatus": "partial"
+      "commandStatus": "validated"
     },
     {
       "source": "说明/启动命令/第七步启动命令.md",
@@ -133,7 +133,7 @@
       "commandStep": "step-7",
       "planTopic": "step-7-plan",
       "resultTopic": "step-7",
-      "commandStatus": "partial"
+      "commandStatus": "validated"
     },
     {
       "source": "说明/启动命令/第十一步启动命令.md",
