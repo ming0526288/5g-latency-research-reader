@@ -85,6 +85,7 @@
  }));
  const paperPlan=C.docs.find(d=>d.topic==='paper-plan');
  const experimentPlan=C.docs.find(d=>d.topic==='algorithm-experiment-plan');
+ const conferenceSubmission=planningByTopic('conference-submission');
  const stepPlans=C.docs.filter(d=>d.group==='guides'&&d.researchStep).sort((a,b)=>a.researchStep.localeCompare(b.researchStep,'en',{numeric:true}));
  const knowledgeIndex=C.docs.find(d=>d.topic==='twelve-step-knowledge');
  const knowledgeSteps=C.docs.filter(d=>d.knowledgeStep).sort((a,b)=>a.knowledgeStep.localeCompare(b.knowledgeStep,'en',{numeric:true}));
@@ -122,6 +123,7 @@
   const nav=(url,icon,label,count)=>`<a href="${url}" class="nav-link ${route===url.slice(1)||activeHub&&url===docUrl(activeHub)||algorithmMode&&url===algorithmIndexUrl(algorithmMode)?'active':''}"><span class="nav-icon">${iconSvg(icon)}</span><span class="nav-label">${label}</span>${count?`<span class="nav-count">${count}</span>`:''}</a>`;
   $('#sidebar').innerHTML=nav('#/','home','阅读首页')+nav('#/bookmarks','bookmark','我的书签',bookmarks.filter(id=>docs.has(id)).length)+
    (paperPlan||experimentPlan?'<div class="nav-heading">论文规划与研究路线</div>'+(paperPlan?nav(docUrl(paperPlan),'compass','时延优化与算法对照'):'')+(experimentPlan?nav(docUrl(experimentPlan),'route','算法实验规划'):''):'')+
+   (conferenceSubmission?'<div class="nav-heading">会议投稿</div>'+nav(docUrl(conferenceSubmission),'doc','投稿时间与流程'):'')+
    '<div class="nav-heading">知识点</div>'+studyDocs.map(entry=>nav(docUrl(entry.doc),entry.icon,entry.label)).join('')+
    (legacyModulesVisible?nav('#/browse/algorithm-knowledge','cpu','算法知识点',algorithmFamilies.length):'')+
    (launchIndex?'<div class="nav-heading">启动命令</div>'+nav(docUrl(launchIndex),'terminal','启动命令总目录'):'')+
@@ -244,7 +246,7 @@
   const kind=d.group==='knowledge'?'knowledge':'results';
   const sequence=d.parentTopic?C.docs.filter(x=>x.parentTopic===d.parentTopic&&x.documentRole===d.documentRole).sort((a,b)=>a.stepExperiment-b.stepExperiment):d.knowledgeStep?knowledgeSteps:d.experimentStage?researchStages.map(entry=>entry.doc):family?familyDocumentIds(family,kind).map(did=>docs.get(did)):outline;
   const pos=sequence.findIndex(x=>x.id===id);const prev=sequence[pos-1];const next=sequence[pos+1];
-  const docGroupLabel=d.topic==='research-code-index'?'研究代码':d.commandStep||d.documentRole==='commands'||d.topic==='launch-index'?'启动命令':d.independentExperiment||d.experimentStage||d.topic==='research-results-index'?'研究结果与分析':['paper-plan','algorithm-experiment-plan'].includes(d.topic)||d.documentRole==='plans'||d.researchStep&&d.group==='guides'?'论文规划与研究路线':groups[d.group]||'文档';
+  const docGroupLabel=d===conferenceSubmission?'会议投稿':d.topic==='research-code-index'?'研究代码':d.commandStep||d.documentRole==='commands'||d.topic==='launch-index'?'启动命令':d.independentExperiment||d.experimentStage||d.topic==='research-results-index'?'研究结果与分析':['paper-plan','algorithm-experiment-plan'].includes(d.topic)||d.documentRole==='plans'||d.researchStep&&d.group==='guides'?'论文规划与研究路线':groups[d.group]||'文档';
   main.innerHTML=`<div class="doc-view">${breadcrumbs(docGroupLabel)}${algorithmContext(d)}<div class="doc-toolbar"><span class="pill">${E(docGroupLabel)}</span><span class="pill warm">约 ${d.minutes} 分钟</span><button class="soft-button" id="bookmarkDoc">${bookmarks.includes(id)?'★ 已收藏':'☆ 加入书签'}</button><button class="soft-button" id="refreshContent" title="重新读取目录、搜索和当前页面">更新内容</button><a class="soft-button" href="${encodeURI(d.snapshot)}" download>Markdown原稿</a><span class="source-label" title="${E(d.source)}">${E(d.source)}</span></div><article class="article">${c.html}</article>${pos>=0?`<nav class="doc-pagination">${prev?`<a href="${docUrl(prev)}"><small>← 上一篇</small>${E(prev.title)}</a>`:'<span></span>'}${next?`<a href="${docUrl(next)}"><small>下一篇 →</small>${E(next.title)}</a>`:family?`<a href="${algorithmUrl(family,kind)}"><small>返回算法目录 →</small>${E(family.name)} · ${kind==='knowledge'?'算法知识点':'实现与结果'}</a>`:`<a href="#/browse/research"><small>继续探索 →</small>研究报告与实验结果</a>`}</nav>`:''}</div>`;
   if(d.source.endsWith('算法知识点说明/00_通信与时延基础知识.md')){
    const h=Array.from(main.querySelectorAll('h2')).find(x=>x.textContent.startsWith('5.'));

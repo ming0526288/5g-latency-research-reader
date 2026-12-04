@@ -1,6 +1,10 @@
 {
-  "updated": "2026-11-23",
+  "updated": "2026-12-04",
   "documents": [
+    {
+      "source": "说明/会议投稿/会议投稿.md",
+      "topic": "conference-submission"
+    },
     {
       "source": "说明/文献导读/39篇文献重要性排序与方法效果简述.md",
       "topic": "literature-priority"

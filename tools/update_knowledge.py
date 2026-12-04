@@ -79,7 +79,7 @@ def build(kind='knowledge'):
         if experiments and not any(path.is_relative_to(ROOT / folder) for folder in ('说明/五类时延分析', '说明/研究结果与分析')):
             raise ValueError('Experiment page must be below an approved results folder')
         if reading_notes and not (
-            any(path.is_relative_to(ROOT / folder) for folder in ('说明/文献导读', '说明/启动命令'))
+            any(path.is_relative_to(ROOT / folder) for folder in ('说明/文献导读', '说明/启动命令', '说明/会议投稿'))
             or path in (ROOT / '说明/研究代码/代码目录.md', ROOT / '说明/研究结果与分析/研究结果与分析总目录.md')
         ):
             raise ValueError('Reading note must be below an approved guide/command folder or be a registered index')
