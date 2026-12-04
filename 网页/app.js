@@ -115,6 +115,7 @@
  function notify(s){$('#toast').textContent=s;$('#toast').classList.add('show');setTimeout(()=>$('#toast').classList.remove('show'),2300);}
  function header(category,title,description=''){return `<div class="library-heading"><div class="eyebrow">${category}</div><h1>${E(title)}</h1>${description?`<p>${E(description)}</p>`:''}</div>`;}
  function breadcrumbs(label){return `<nav class="breadcrumbs"><a href="#/">阅读首页</a><span>／</span><span>${E(label)}</span></nav>`;}
+ const manuscripts=C.papers.filter(p=>p.manuscript);
  function sidebar(){
   const route=state.route;
   let algorithmMode=route.startsWith('/algorithm/')?route.split('/')[3]:null;
@@ -124,6 +125,7 @@
   $('#sidebar').innerHTML=nav('#/','home','阅读首页')+nav('#/bookmarks','bookmark','我的书签',bookmarks.filter(id=>docs.has(id)).length)+
    (paperPlan||experimentPlan?'<div class="nav-heading">论文规划与研究路线</div>'+(paperPlan?nav(docUrl(paperPlan),'compass','时延优化与算法对照'):'')+(experimentPlan?nav(docUrl(experimentPlan),'route','算法实验规划'):''):'')+
    (conferenceSubmission?'<div class="nav-heading">会议投稿</div>'+nav(docUrl(conferenceSubmission),'doc','投稿时间与流程'):'')+
+   (manuscripts.length?'<div class="nav-heading">我的论文</div>'+manuscripts.map(p=>nav('#/paper/'+p.id,'papers',E(p.navTitle||p.title))).join(''):'')+
    '<div class="nav-heading">知识点</div>'+studyDocs.map(entry=>nav(docUrl(entry.doc),entry.icon,entry.label)).join('')+
    (legacyModulesVisible?nav('#/browse/algorithm-knowledge','cpu','算法知识点',algorithmFamilies.length):'')+
    (launchIndex?'<div class="nav-heading">启动命令</div>'+nav(docUrl(launchIndex),'terminal','启动命令总目录'):'')+
@@ -332,7 +334,8 @@
  }
  function translatedPaper(p){
   const entry=(p.spec?window.READER_PROTOCOL_TRANSLATIONS:window.READER_PAPER_TRANSLATIONS)?.papers?.[p.id];
-  if(p.spec&&entry?.sourceSHA&&entry.sourceSHA!==window.READER_PROTOCOL_PDFS?.documents?.[p.id]?.sha256)return {status:'source-mismatch'};
+  const sourceSHA=p.spec?window.READER_PROTOCOL_PDFS?.documents?.[p.id]?.sha256:p.sha256;
+  if((p.spec||p.manuscript)&&entry?.sourceSHA&&entry.sourceSHA!==sourceSHA)return {status:'source-mismatch'};
   return entry;
  }
  function canPreviewTranslation(translated){
@@ -341,18 +344,23 @@
  function translationLabel(translated){
   return translated?.visualQA==='passed'?'中文 PDF（已完成页面核对）':'中文 PDF 预览（尚未校对）';
  }
+ function alignedTranslationPage(translated,page){
+  const mapped=translated.pageMap?.[page-1];
+  return Math.max(1,Math.min(translated.pages,Number.isInteger(mapped)?mapped:page));
+ }
  function chinesePdfPanel(p,page){
   if(p.id==='book')return '';
   const translated=translatedPaper(p);
   if(translated?.status==='original-chinese')return '';
   if(!canPreviewTranslation(translated)){
-   const message=translated?.status==='source-mismatch'?'中文 PDF 对应的原文转换件已更新，需要重新生成译稿；仍可阅读上方原文。':translated?.status==='failed'?'中文 PDF 生成失败，仍可阅读上方原文。':translated?.status==='processing'?'中文 PDF 正在生成，生成后即可预览。':'暂未生成中文 PDF，仍可阅读上方原文。';
+   const message=translated?.status==='source-mismatch'?'原文版本已更新，需要重新生成中文 PDF。':translated?.status==='failed'?'中文 PDF 生成失败，仍可阅读上方原文。':translated?.status==='processing'?'中文 PDF 正在生成，生成后即可预览。':'暂未生成中文 PDF，仍可阅读上方原文。';
    return `<section class="pdf-translation" aria-labelledby="chinesePdfHeading"><h2 id="chinesePdfHeading">中文译文</h2><p class="pdf-hint">${message}</p><button id="refreshZhPdf" class="soft-button">刷新中文状态</button></section>`;
   }
-  const zhPage=Math.max(1,Math.min(translated.pages,page));
+  const zhPage=alignedTranslationPage(translated,page);
   const direct=encodeURI(translated.file)+'#page='+zhPage+'&zoom=95';
-  const note=translated.visualQA==='passed'?'已完成页面核对的中文辅助译本，可与上方英文对照；专业含义仍以原文为准。':'中文 PDF 已生成，可先预览；尚未完成逐页校对，译文、公式与排版请结合上方原文阅读。';
-  return `<section class="pdf-translation" aria-labelledby="chinesePdfHeading"><h2 id="chinesePdfHeading">中文译文</h2><p class="pdf-hint">${note}</p><div class="pdf-controls"><button id="prevZhPdf" class="soft-button" ${zhPage===1?'disabled':''}>上一页</button><label>中文 PDF 第 <input id="zhPdfPage" type="number" min="1" max="${translated.pages}" value="${zhPage}"> / ${translated.pages} 页</label><button id="goZhPdf" class="soft-button">跳转</button><button id="nextZhPdf" class="soft-button" ${zhPage===translated.pages?'disabled':''}>下一页</button><button id="syncZhPdf" class="soft-button">对齐原文第 ${page} 页</button><a id="openZhPdf" class="soft-button primary" href="${direct}" target="_blank" rel="noopener">独立打开中文 PDF ↗</a><button id="refreshZhPdf" class="soft-button">刷新中文状态</button></div><iframe id="chinesePdfFrame" class="pdf-frame" title="${E(p.title)}，中文 PDF 第 ${zhPage} 页" src="${direct}" loading="lazy"></iframe></section>`;
+  const note=translated.note|| (translated.visualQA==='passed'?'已完成页面核对的中文辅助译本，可与上方英文对照；专业含义仍以原文为准。':'中文 PDF 已生成，可先预览；尚未完成逐页校对，译文、公式与排版请结合上方原文阅读。');
+  const syncLabel=translated.pageMap&&zhPage!==page?'对照原文第 '+page+' 页（中文第 '+zhPage+' 页）':'对齐原文第 '+page+' 页';
+  return `<section class="pdf-translation" aria-labelledby="chinesePdfHeading"><h2 id="chinesePdfHeading">中文译文</h2><p class="pdf-hint">${E(note)}</p><div class="pdf-controls"><button id="prevZhPdf" class="soft-button" ${zhPage===1?'disabled':''}>上一页</button><label>中文 PDF 第 <input id="zhPdfPage" type="number" min="1" max="${translated.pages}" value="${zhPage}"> / ${translated.pages} 页</label><button id="goZhPdf" class="soft-button">跳转</button><button id="nextZhPdf" class="soft-button" ${zhPage===translated.pages?'disabled':''}>下一页</button><button id="syncZhPdf" class="soft-button">${syncLabel}</button><a id="openZhPdf" class="soft-button primary" href="${direct}" target="_blank" rel="noopener">独立打开中文 PDF ↗</a><button id="refreshZhPdf" class="soft-button">刷新中文状态</button></div><iframe id="chinesePdfFrame" class="pdf-frame" title="${E(p.title)}，中文 PDF 第 ${zhPage} 页" src="${direct}" loading="lazy"></iframe></section>`;
  }
  function bindChinesePdf(p,page){
   if($('#refreshZhPdf'))$('#refreshZhPdf').onclick=()=>{const hash=location.hash;(p.spec?loadProtocolTranslations(true):loadPaperTranslations(true)).then(()=>{if(location.hash===hash&&$('#chinesePdfPanel')){$('#chinesePdfPanel').innerHTML=chinesePdfPanel(p,page);bindChinesePdf(p,page);}});};
@@ -369,7 +377,7 @@
   $('#zhPdfPage').onkeydown=e=>{if(e.key==='Enter')$('#goZhPdf').click();};
   $('#prevZhPdf').onclick=()=>go((Number($('#zhPdfPage').value)||1)-1);
   $('#nextZhPdf').onclick=()=>go((Number($('#zhPdfPage').value)||1)+1);
-  $('#syncZhPdf').onclick=()=>go(page);
+  $('#syncZhPdf').onclick=()=>go(alignedTranslationPage(translated,page));
  }
  function paperLibrary(){
   main.innerHTML=breadcrumbs('文献与材料')+header('SOURCE LIBRARY','文献与材料','点击引用页码即可直达。页码均为本地PDF从1开始的页序。')+`<div class="library-tools"><input id="paperFilter" class="library-input" placeholder="搜索论文名称、P24、QUEST、AUGUSTE…" aria-label="筛选文献"></div><div id="paperList"></div>`;
@@ -460,7 +468,10 @@
   const q=$('#searchInput').value.trim();if(!q){$('#searchResults').innerHTML='<div class="empty-state">输入关键词，从研究资料中查找。<br>例如：单向时延、HOL、SR周期、预算、38.321</div>';return;}
   const terms=q.toLowerCase().split(/\s+/);const results=[];
   for(const d of C.docs){if(d.group==='changes'||d.group==='tests')continue;const title=d.title.toLowerCase(),body=d.search.toLowerCase();if(!terms.every(t=>title.includes(t)||body.includes(t)))continue;let score=terms.reduce((n,t)=>n+(title.includes(t)?12:1),0)+(d.group==='knowledge'?5:0)+(d.source.startsWith('oi-wireless-ran-latency-analysis/')?3:0);const at=body.indexOf(terms[0]);const start=Math.max(0,at-35);results.push({url:docUrl(d),title:d.title,group:groups[d.group],snippet:d.search.slice(start,start+150).replace(/\s+/g,' '),score});}
-  for(const p of C.papers){if(terms.every(t=>(p.title+' '+p.id+' '+(p.titleZh||'')).toLowerCase().includes(t)))results.push({url:'#/paper/'+p.id,title:p.id+' · '+p.title,group:'文献原文',snippet:p.pages+'页 · 本地PDF',score:20});}
+  for(const p of C.papers){
+   const text=[p.title,p.id,p.titleZh,p.navTitle,p.authors,p.manuscript?'我的论文':''].flat().filter(Boolean).join(' ').toLowerCase();
+   if(terms.every(t=>text.includes(t)))results.push({url:'#/paper/'+p.id,title:p.navTitle||p.id+' · '+p.title,group:p.manuscript?'我的论文':'文献原文',snippet:p.manuscript?p.titleZh:p.pages+' 页 · 本地 PDF',score:p.manuscript?45:20});
+  }
   for(const f of algorithmFamilies){if(terms.every(t=>[f.name,f.code,f.subtitle,f.description,...f.keywords].join(' ').toLowerCase().includes(t)))results.push({url:algorithmUrl(f,'results'),title:f.name+' · 算法入口',group:'算法分类',snippet:f.description+' 可切换到算法知识点，查看对应知识与结果。',score:40});}
   for(const p of C.protocols){if(terms.every(t=>(p.spec+' '+p.version+' '+p.title+' '+(p.titleZh||'')).toLowerCase().includes(t)))results.push({url:'#/protocol/'+p.spec+'?part='+p.id,title:p.title,group:'协议原文',snippet:p.part,score:25});}
   results.sort((a,b)=>b.score-a.score);$('#searchResults').innerHTML=results.length?results.slice(0,50).map(r=>`<a class="search-result" href="${r.url}"><small>${E(r.group)}</small><strong>${highlight(r.title,q)}</strong><p>${highlight(r.snippet,q)}</p></a>`).join('')+`<div class="search-help">找到 ${results.length} 项，显示前 ${Math.min(results.length,50)} 项。</div>`:'<div class="empty-state">没有找到匹配结果，请换一个关键词。</div>';

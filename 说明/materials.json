@@ -27,6 +27,15 @@
       "publication": "IEEE CDC 2021, 1275–1280; DOI 10.1109/CDC45484.2021.9683717",
       "versionNote": "本地为 CDC 2021 六页会议版；arXiv:2104.03355v2 是另一个版本身份，未将本地会议版改标为 v2，也未比较两版本全文差异。",
       "sourceUrl": "https://portal.fis.tum.de/en/publications/value-of-information-in-networked-control-systems-subject-to-dela/"
+    },
+    "P46": {
+      "title": "PA-LUS: Proactive and Adaptive Lightweight Uplink Scheduling for Multi-User Industrial 5G NR under Standard BSR",
+      "titleZh": "PA-LUS：面向纯标准 BSR 的工业多用户 5G NR 主动自适应轻量化上行调度",
+      "authors": ["马明", "尉志青", "Ming Ma", "Zhiqing Wei"],
+      "manuscript": true,
+      "navTitle": "PA-LUS 中英文对照",
+      "publication": "马明、尉志青 · 论文稿",
+      "versionNote": "2026-12-04 版，英文版由 PA_LUS.zip 原稿编译。"
     }
   },
   "protocols": {
