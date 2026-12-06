@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-30",
+  "updated": "2026-12-06",
   "documents": [
     {
       "id": "kc3e4e8560cabef23",
@@ -193,6 +193,10 @@
       "documentRole": "knowledge",
       "parentTopic": "step-2-knowledge",
       "stepExperiment": 4
+    },
+    {
+      "topic": "pa-lus-explanation",
+      "source": "说明/算法知识点说明/PA-LUS_知识点说明.md"
     }
   ],
   "redirects": {
