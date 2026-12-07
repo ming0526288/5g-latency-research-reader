@@ -126,7 +126,7 @@
   $('#sidebar').innerHTML=nav('#/','home','阅读首页')+nav('#/bookmarks','bookmark','我的书签',bookmarks.filter(id=>docs.has(id)).length)+
    (paperPlan||experimentPlan?'<div class="nav-heading">论文规划与研究路线</div>'+(paperPlan?nav(docUrl(paperPlan),'compass','时延优化与算法对照'):'')+(experimentPlan?nav(docUrl(experimentPlan),'route','算法实验规划'):''):'')+
    (conferenceSubmission?'<div class="nav-heading">会议投稿</div>'+nav(docUrl(conferenceSubmission),'doc','投稿时间与流程'):'')+
-   (manuscripts.length||paLusExplanation?'<div class="nav-heading">我的论文</div>'+manuscripts.map(p=>nav('#/paper/'+p.id,'papers',E(p.navTitle||p.title))).join('')+(paLusExplanation?nav(docUrl(paLusExplanation),'doc','PA-LUS 算法说明'):''):'')+
+   (manuscripts.length||paLusExplanation?'<div class="nav-heading">我的论文</div>'+manuscripts.map(p=>nav('#/paper/'+p.id,'papers',E(p.navTitle||p.title))).join('')+(paLusExplanation?nav(docUrl(paLusExplanation),'doc',E(paLusExplanation.title)):''):'')+
    '<div class="nav-heading">知识点</div>'+studyDocs.map(entry=>nav(docUrl(entry.doc),entry.icon,entry.label)).join('')+
    (legacyModulesVisible?nav('#/browse/algorithm-knowledge','cpu','算法知识点',algorithmFamilies.length):'')+
    (launchIndex?'<div class="nav-heading">启动命令</div>'+nav(docUrl(launchIndex),'terminal','启动命令总目录'):'')+
